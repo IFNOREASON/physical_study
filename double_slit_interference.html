@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>双缝干涉演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 0 0 20px rgba(100, 200, 255, 0.5);
+        }
+
+        .main-content {
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+
+        .canvas-container {
+            flex: 1;
+            min-width: 600px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            border-radius: 10px;
+            background: #000;
+        }
+
+        .controls {
+            width: 300px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+        }
+
+        .controls h2 {
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 2px solid rgba(100, 200, 255, 0.3);
+            padding-bottom: 10px;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.95em;
+            color: #aaa;
+        }
+
+        .control-group input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #64c8ff;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(100, 200, 255, 0.5);
+            transition: transform 0.2s;
+        }
+
+        .control-group input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .value-display {
+            text-align: right;
+            font-size: 1.1em;
+            color: #64c8ff;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .color-picker {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .color-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 3px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .color-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .color-btn.active {
+            border-color: #fff;
+            box-shadow: 0 0 15px currentColor;
+        }
+
+        .info-panel {
+            margin-top: 30px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .info-panel h3 {
+            margin-bottom: 15px;
+            color: #64c8ff;
+        }
+
+        .info-panel p {
+            line-height: 1.8;
+            color: #ccc;
+            font-size: 0.95em;
+        }
+
+        .formula {
+            background: rgba(100, 200, 255, 0.1);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            text-align: center;
+            font-family: 'Times New Roman', serif;
+            font-size: 1.2em;
+            color: #64c8ff;
+        }
+
+        .animation-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #64c8ff, #4169e1);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(100, 200, 255, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔬 双缝干涉演示</h1>
+        
+        <div class="main-content">
+            <div class="canvas-container">
+                <canvas id="interferenceCanvas" width="800" height="500"></canvas>
+            </div>
+
+            <div class="controls">
+                <h2>⚙️ 参数控制</h2>
+
+                <div class="control-group">
+                    <label>波长 (nm)</label>
+                    <input type="range" id="wavelength" min="380" max="750" value="550">
+                    <div class="value-display" id="wavelengthValue">550 nm</div>
+                </div>
+
+                <div class="control-group">
+                    <label>缝间距 (μm)</label>
+                    <input type="range" id="slitDistance" min="10" max="200" value="50">
+                    <div class="value-display" id="slitDistanceValue">50 μm</div>
+                </div>
+
+                <div class="control-group">
+                    <label>缝宽 (μm)</label>
+                    <input type="range" id="slitWidth" min="1" max="50" value="10">
+                    <div class="value-display" id="slitWidthValue">10 μm</div>
+                </div>
+
+                <div class="control-group">
+                    <label>屏幕距离 (m)</label>
+                    <input type="range" id="screenDistance" min="0.5" max="5" value="2" step="0.1">
+                    <div class="value-display" id="screenDistanceValue">2.0 m</div>
+                </div>
+
+                <div class="control-group">
+                    <label>光强</label>
+                    <input type="range" id="intensity" min="0.1" max="2" value="1" step="0.1">
+                    <div class="value-display" id="intensityValue">1.0</div>
+                </div>
+
+                <div class="control-group">
+                    <label>选择颜色</label>
+                    <div class="color-picker">
+                        <div class="color-btn active" style="background: #ff0000;" data-wavelength="650"></div>
+                        <div class="color-btn" style="background: #ff8800;" data-wavelength="600"></div>
+                        <div class="color-btn" style="background: #ffff00;" data-wavelength="570"></div>
+                        <div class="color-btn" style="background: #00ff00;" data-wavelength="510"></div>
+                        <div class="color-btn" style="background: #00ffff;" data-wavelength="490"></div>
+                        <div class="color-btn" style="background: #0088ff;" data-wavelength="470"></div>
+                        <div class="color-btn" style="background: #8800ff;" data-wavelength="420"></div>
+                    </div>
+                </div>
+
+                <div class="animation-controls">
+                    <button class="btn btn-primary" id="animateBtn">▶️ 播放动画</button>
+                    <button class="btn btn-secondary" id="resetBtn">🔄 重置</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <h3>📚 双缝干涉原理</h3>
+            <p>
+                双缝干涉是托马斯·杨在1801年进行的著名实验，证明了光的波动性。当单色光通过两个狭缝时，
+                从两个狭缝发出的光波会在屏幕上叠加，形成明暗相间的干涉条纹。
+            </p>
+            <div class="formula">
+                Δy = λL / d
+            </div>
+            <p>
+                其中：Δy 是相邻明纹间距，λ 是波长，L 是屏幕到双缝的距离，d 是双缝间距。
+                <br><br>
+                <strong>明亮条纹</strong>：当两列波的光程差为波长的整数倍时，发生相长干涉。
+                <br>
+                <strong>暗条纹</strong>：当两列波的光程差为半波长的奇数倍时，发生相消干涉。
+            </p>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('interferenceCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let params = {
+            wavelength: 550,
+            slitDistance: 50,
+            slitWidth: 10,
+            screenDistance: 2,
+            intensity: 1,
+            animating: false,
+            time: 0,
+            showPhotons: true,
+            photonRate: 5
+        };
+
+        let photons = [];
+        let screenHits = [];
+
+        const wavelengthSlider = document.getElementById('wavelength');
+        const slitDistanceSlider = document.getElementById('slitDistance');
+        const slitWidthSlider = document.getElementById('slitWidth');
+        const screenDistanceSlider = document.getElementById('screenDistance');
+        const intensitySlider = document.getElementById('intensity');
+
+        const wavelengthValue = document.getElementById('wavelengthValue');
+        const slitDistanceValue = document.getElementById('slitDistanceValue');
+        const slitWidthValue = document.getElementById('slitWidthValue');
+        const screenDistanceValue = document.getElementById('screenDistanceValue');
+        const intensityValue = document.getElementById('intensityValue');
+
+        const animateBtn = document.getElementById('animateBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const colorBtns = document.querySelectorAll('.color-btn');
+
+        function wavelengthToRGB(wavelength) {
+            let r, g, b;
+            
+            if (wavelength >= 380 && wavelength < 440) {
+                r = -(wavelength - 440) / (440 - 380);
+                g = 0;
+                b = 1;
+            } else if (wavelength >= 440 && wavelength < 490) {
+                r = 0;
+                g = (wavelength - 440) / (490 - 440);
+                b = 1;
+            } else if (wavelength >= 490 && wavelength < 510) {
+                r = 0;
+                g = 1;
+                b = -(wavelength - 510) / (510 - 490);
+            } else if (wavelength >= 510 && wavelength < 580) {
+                r = (wavelength - 510) / (580 - 510);
+                g = 1;
+                b = 0;
+            } else if (wavelength >= 580 && wavelength < 645) {
+                r = 1;
+                g = -(wavelength - 645) / (645 - 580);
+                b = 0;
+            } else if (wavelength >= 645 && wavelength <= 750) {
+                r = 1;
+                g = 0;
+                b = 0;
+            } else {
+                r = 0;
+                g = 0;
+                b = 0;
+            }
+
+            let factor;
+            if (wavelength >= 380 && wavelength < 420) {
+                factor = 0.3 + 0.7 * (wavelength - 380) / (420 - 380);
+            } else if (wavelength >= 420 && wavelength < 700) {
+                factor = 1;
+            } else if (wavelength >= 700 && wavelength <= 750) {
+                factor = 0.3 + 0.7 * (750 - wavelength) / (750 - 700);
+            } else {
+                factor = 0;
+            }
+
+            r = Math.round(255 * r * factor);
+            g = Math.round(255 * g * factor);
+            b = Math.round(255 * b * factor);
+
+            return { r, g, b };
+        }
+
+        function calculateIntensity(x, y) {
+            const lambda = params.wavelength * 1e-9;
+            const d = params.slitDistance * 1e-6;
+            const a = params.slitWidth * 1e-6;
+            const L = params.screenDistance;
+            
+            const centerX = canvas.width / 2;
+            const screenX = (x - centerX) * 1e-3;
+            
+            const delta = d * screenX / L;
+            const phase = 2 * Math.PI * delta / lambda;
+            
+            const beta = Math.PI * a * screenX / (lambda * L);
+            const singleSlitFactor = beta === 0 ? 1 : Math.pow(Math.sin(beta) / beta, 2);
+            
+            const interferenceIntensity = Math.pow(Math.cos(phase / 2), 2);
+            
+            return params.intensity * singleSlitFactor * interferenceIntensity;
+        }
+
+        function createPhoton() {
+            const slitY = 100;
+            const slitCenter = canvas.width / 2;
+            const slitSeparation = (params.slitDistance / 200) * 100;
+            
+            const slitChoice = Math.random() < 0.5 ? -1 : 1;
+            const slitX = slitCenter + slitChoice * slitSeparation;
+            
+            return {
+                x: canvas.width / 2,
+                y: 20,
+                targetSlitX: slitX,
+                targetSlitY: slitY,
+                phase: Math.random() * Math.PI * 2,
+                speed: 3,
+                stage: 0,
+                trail: []
+            };
+        }
+
+        function updatePhotons() {
+            const slitY = 100;
+            const screenY = canvas.height - 80;
+            const slitCenter = canvas.width / 2;
+            const slitSeparation = (params.slitDistance / 200) * 100;
+            
+            for (let i = 0; i < params.photonRate; i++) {
+                if (Math.random() < 0.3) {
+                    photons.push(createPhoton());
+                }
+            }
+            
+            for (let i = photons.length - 1; i >= 0; i--) {
+                const p = photons[i];
+                
+                p.trail.push({ x: p.x, y: p.y });
+                if (p.trail.length > 20) {
+                    p.trail.shift();
+                }
+                
+                if (p.stage === 0) {
+                    const dx = p.targetSlitX - p.x;
+                    const dy = p.targetSlitY - p.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (dist < p.speed) {
+                        p.stage = 1;
+                        const lambda = params.wavelength * 1e-9;
+                        const d = params.slitDistance * 1e-6;
+                        const L = params.screenDistance;
+                        
+                        let hitX;
+                        let attempts = 0;
+                        do {
+                            hitX = slitCenter + (Math.random() - 0.5) * canvas.width * 0.8;
+                            const screenX = (hitX - slitCenter) * 1e-3;
+                            const delta = d * screenX / L;
+                            const prob = Math.pow(Math.cos(Math.PI * delta / lambda), 2);
+                            attempts++;
+                            if (Math.random() < prob || attempts > 100) {
+                                break;
+                            }
+                        } while (true);
+                        
+                        p.targetScreenX = hitX;
+                        p.targetScreenY = screenY;
+                    } else {
+                        p.x += (dx / dist) * p.speed;
+                        p.y += (dy / dist) * p.speed;
+                    }
+                } else if (p.stage === 1) {
+                    const dx = p.targetScreenX - p.x;
+                    const dy = p.targetScreenY - p.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (dist < p.speed) {
+                        screenHits.push({
+                            x: p.targetScreenX,
+                            y: screenY,
+                            intensity: 1,
+                            age: 0
+                        });
+                        photons.splice(i, 1);
+                    } else {
+                        p.x += (dx / dist) * p.speed;
+                        p.y += (dy / dist) * p.speed;
+                    }
+                }
+            }
+            
+            for (let i = screenHits.length - 1; i >= 0; i--) {
+                screenHits[i].age++;
+                if (screenHits[i].age > 500) {
+                    screenHits.splice(i, 1);
+                }
+            }
+        }
+
+        function drawPhotons(color) {
+            for (const p of photons) {
+                if (p.trail.length > 1) {
+                    ctx.beginPath();
+                    ctx.moveTo(p.trail[0].x, p.trail[0].y);
+                    for (let i = 1; i < p.trail.length; i++) {
+                        const alpha = i / p.trail.length * 0.5;
+                        ctx.strokeStyle = `rgba(${color.r}, ${color.g}, ${color.b}, ${alpha})`;
+                        ctx.lineWidth = 2;
+                        ctx.lineTo(p.trail[i].x, p.trail[i].y);
+                    }
+                    ctx.stroke();
+                }
+                
+                ctx.fillStyle = `rgba(${color.r}, ${color.g}, ${color.b}, 1)`;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = `rgba(255, 255, 255, 0.8)`;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            for (const hit of screenHits) {
+                const alpha = Math.max(0, 1 - hit.age / 500);
+                ctx.fillStyle = `rgba(${color.r}, ${color.g}, ${color.b}, ${alpha})`;
+                ctx.beginPath();
+                ctx.arc(hit.x, hit.y - 100 + (Math.random() - 0.5) * 100, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawLightSource(color) {
+            const sourceX = canvas.width / 2;
+            const sourceY = 20;
+            
+            const gradient = ctx.createRadialGradient(sourceX, sourceY, 0, sourceX, sourceY, 50);
+            gradient.addColorStop(0, `rgba(${color.r}, ${color.g}, ${color.b}, 0.8)`);
+            gradient.addColorStop(0.5, `rgba(${color.r}, ${color.g}, ${color.b}, 0.3)`);
+            gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(sourceX, sourceY, 50, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = `rgba(${color.r}, ${color.g}, ${color.b}, 1)`;
+            ctx.beginPath();
+            ctx.arc(sourceX, sourceY, 10, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(sourceX, sourceY, 5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function draw() {
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const color = wavelengthToRGB(params.wavelength);
+
+            const slitY = 100;
+            const slitCenter = canvas.width / 2;
+            const slitSeparation = (params.slitDistance / 200) * 100;
+            const slitHeight = 20;
+            const slitWidthPix = (params.slitWidth / 50) * 30;
+
+            drawLightSource(color);
+
+            ctx.fillStyle = '#333';
+            ctx.fillRect(0, slitY - 5, canvas.width, 10);
+            
+            ctx.fillStyle = `rgba(${color.r}, ${color.g}, ${color.b}, 0.8)`;
+            ctx.fillRect(slitCenter - slitSeparation - slitWidthPix / 2, slitY - slitHeight / 2, slitWidthPix, slitHeight);
+            ctx.fillRect(slitCenter + slitSeparation - slitWidthPix / 2, slitY - slitHeight / 2, slitWidthPix, slitHeight);
+
+            const screenY = canvas.height - 80;
+            
+            const imageData = ctx.createImageData(canvas.width, 200);
+            const data = imageData.data;
+            
+            for (let x = 0; x < canvas.width; x++) {
+                const intensity = calculateIntensity(x, screenY);
+                const r = Math.min(255, Math.round(color.r * intensity));
+                const g = Math.min(255, Math.round(color.g * intensity));
+                const b = Math.min(255, Math.round(color.b * intensity));
+                
+                for (let y = 0; y < 200; y++) {
+                    const idx = (y * canvas.width + x) * 4;
+                    data[idx] = r;
+                    data[idx + 1] = g;
+                    data[idx + 2] = b;
+                    data[idx + 3] = 255;
+                }
+            }
+            
+            ctx.putImageData(imageData, 0, screenY - 100);
+
+            ctx.strokeStyle = '#666';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, screenY);
+            ctx.lineTo(canvas.width, screenY);
+            ctx.stroke();
+
+            if (params.animating) {
+                updatePhotons();
+            }
+            
+            drawPhotons(color);
+
+            if (params.animating) {
+                const waveAmplitude = 15;
+                const waveLength = 30;
+                
+                for (let x = 0; x < canvas.width; x += 2) {
+                    const dist1 = Math.sqrt(Math.pow(x - (slitCenter - slitSeparation), 2) + Math.pow(screenY - slitY, 2));
+                    const dist2 = Math.sqrt(Math.pow(x - (slitCenter + slitSeparation), 2) + Math.pow(screenY - slitY, 2));
+                    
+                    const wave1 = Math.sin(dist1 / waveLength + params.time * 3) * waveAmplitude;
+                    const wave2 = Math.sin(dist2 / waveLength + params.time * 3) * waveAmplitude;
+                    const combined = wave1 + wave2;
+                    
+                    const intensity = calculateIntensity(x, screenY);
+                    ctx.fillStyle = `rgba(${color.r}, ${color.g}, ${color.b}, ${intensity * 0.4})`;
+                    ctx.beginPath();
+                    ctx.arc(x, screenY - 120 + combined, 1.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            drawLabels(color);
+        }
+
+        function drawLabels(color) {
+            ctx.fillStyle = '#fff';
+            ctx.font = '14px Microsoft YaHei';
+            ctx.textAlign = 'center';
+            
+            ctx.fillText('光源', canvas.width / 2, 50);
+            ctx.fillText('双缝', canvas.width / 2, 130);
+            ctx.fillText('干涉屏幕', canvas.width / 2, canvas.height - 40);
+            
+            ctx.strokeStyle = `rgba(${color.r}, ${color.g}, ${color.b}, 0.3)`;
+            ctx.lineWidth = 1;
+            ctx.setLineDash([5, 5]);
+            
+            const slitY = 100;
+            const screenY = canvas.height - 80;
+            const slitCenter = canvas.width / 2;
+            const slitSeparation = (params.slitDistance / 200) * 100;
+            
+            for (let i = -2; i <= 2; i++) {
+                if (i === 0) continue;
+                const x = slitCenter + i * 80;
+                ctx.beginPath();
+                ctx.moveTo(slitCenter - slitSeparation, slitY);
+                ctx.lineTo(x, screenY);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(slitCenter + slitSeparation, slitY);
+                ctx.lineTo(x, screenY);
+                ctx.stroke();
+            }
+            
+            ctx.setLineDash([]);
+        }
+
+        function updateParams() {
+            params.wavelength = parseInt(wavelengthSlider.value);
+            params.slitDistance = parseInt(slitDistanceSlider.value);
+            params.slitWidth = parseInt(slitWidthSlider.value);
+            params.screenDistance = parseFloat(screenDistanceSlider.value);
+            params.intensity = parseFloat(intensitySlider.value);
+
+            wavelengthValue.textContent = `${params.wavelength} nm`;
+            slitDistanceValue.textContent = `${params.slitDistance} μm`;
+            slitWidthValue.textContent = `${params.slitWidth} μm`;
+            screenDistanceValue.textContent = `${params.screenDistance.toFixed(1)} m`;
+            intensityValue.textContent = `${params.intensity.toFixed(1)}`;
+
+            draw();
+        }
+
+        function animate() {
+            if (params.animating) {
+                params.time += 0.1;
+                draw();
+                requestAnimationFrame(animate);
+            }
+        }
+
+        wavelengthSlider.addEventListener('input', updateParams);
+        slitDistanceSlider.addEventListener('input', updateParams);
+        slitWidthSlider.addEventListener('input', updateParams);
+        screenDistanceSlider.addEventListener('input', updateParams);
+        intensitySlider.addEventListener('input', updateParams);
+
+        animateBtn.addEventListener('click', () => {
+            params.animating = !params.animating;
+            animateBtn.textContent = params.animating ? '⏸️ 暂停动画' : '▶️ 播放动画';
+            if (params.animating) {
+                animate();
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            params.animating = false;
+            params.time = 0;
+            photons = [];
+            screenHits = [];
+            animateBtn.textContent = '▶️ 播放动画';
+            wavelengthSlider.value = 550;
+            slitDistanceSlider.value = 50;
+            slitWidthSlider.value = 10;
+            screenDistanceSlider.value = 2;
+            intensitySlider.value = 1;
+            updateParams();
+        });
+
+        colorBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                colorBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                wavelengthSlider.value = btn.dataset.wavelength;
+                updateParams();
+            });
+        });
+
+        updateParams();
+    </script>
+</body>
+</html>
